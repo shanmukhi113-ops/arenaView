@@ -17,7 +17,7 @@ html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;font:14px/1.
 .seg button{border:0;background:none;color:var(--mut);padding:7px 13px;border-radius:10px;font:inherit;cursor:pointer}
 .seg button.on{background:var(--acc);color:var(--onacc);font-weight:600}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#p{position:fixed;right:12px;top:calc(74px + env(safe-area-inset-top,0px));width:330px;max-height:calc(100vh - 100px - env(safe-area-inset-top,0px));overflow:auto;padding:16px;transform:translateX(calc(100% + 24px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#p{position:fixed;right:12px;top:calc(74px + env(safe-area-inset-top,0px));width:330px;max-height:calc(100vh - 150px - env(safe-area-inset-top,0px));overflow:auto;padding:16px;transform:translateX(calc(100% + 24px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 #p.on{transform:none}
 .hd{display:flex;justify-content:space-between;gap:8px}
 .sec{font-size:22px;font-weight:700}
@@ -40,12 +40,15 @@ h4{margin:16px 0 6px;font-size:14px}
 #hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:7px 14px;color:var(--mut);font-size:13px;pointer-events:none;white-space:nowrap}
 @media(max-width:700px){#p{left:8px;right:8px;width:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:46vh;transform:translateY(120%)}#p.on{transform:none}#lg,#hint{display:none}}
 @media(prefers-reduced-motion:reduce){#p{transition:none}}
+#by{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:8px 14px;font-size:12px;color:var(--text);text-decoration:none}
+@media(max-width:700px){#by{right:auto;left:8px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="top"><a class="brand glass" href="../" style="color:inherit;text-decoration:none">← ArenaView<small id="cnt">Building stadium…</small></a>
 <div class="seg glass" id="seg"><button data-m="status" class="on">Availability</button><button data-m="price">Price</button><button data-m="view">View quality</button></div></div>
 <div id="p" class="glass"></div><div id="tip" class="glass"></div>
 <div id="lg" class="glass"></div><div id="hint" class="glass">Drag to orbit, scroll to zoom, tap any seat to sit in it</div>
+<a id="by" class="glass" href="https://meet-shanmukhi.vercel.app" target="_blank" rel="noopener">Built by Shanmukhi · Visit portfolio ↗</a>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
