@@ -49,7 +49,7 @@ python3 -m http.server 8000
 
 ## Deploy
 
-See the steps in the project chat, or: push to GitHub, then Settings > Pages > Deploy from branch `main`, folder `/ (root)`.
+Push to GitHub, then Settings > Pages > Deploy from branch `main`, folder `/ (root)`.
 
 ## Tech
 
