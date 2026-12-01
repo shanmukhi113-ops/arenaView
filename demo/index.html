@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ArenaView: pick a seat, see the view</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏟️</text></svg>">
+<style>
+:root{--bg:#dfe6f5;--panel:rgba(255,255,255,.9);--text:#10182d;--mut:#55617f;--line:rgba(0,0,0,.12);--acc:#0a9c82;--onacc:#fff;--bad:#d93a4b;--warn:#b86e00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070b16;--panel:rgba(12,18,36,.86);--text:#eaf0ff;--mut:#93a0c0;--line:rgba(255,255,255,.14);--acc:#3de0c0;--onacc:#04120f;--bad:#ff6b79;--warn:#ffb648}}
+:root[data-theme="dark"]{--bg:#070b16;--panel:rgba(12,18,36,.86);--text:#eaf0ff;--mut:#93a0c0;--line:rgba(255,255,255,.14);--acc:#3de0c0;--onacc:#04120f;--bad:#ff6b79;--warn:#ffb648}
+html,body{height:100%;margin:0;background:var(--bg);overflow:hidden;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.glass{background:var(--panel);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;display:flex;gap:10px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;pointer-events:none}
+.brand{padding:8px 14px;pointer-events:auto;font-weight:700;font-size:16px}
+.brand small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.seg{display:flex;padding:3px;gap:2px;pointer-events:auto}
+.seg button{border:0;background:none;color:var(--mut);padding:7px 13px;border-radius:10px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--acc);color:var(--onacc);font-weight:600}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#p{position:fixed;right:12px;top:calc(74px + env(safe-area-inset-top,0px));width:330px;max-height:calc(100vh - 100px - env(safe-area-inset-top,0px));overflow:auto;padding:16px;transform:translateX(calc(100% + 24px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#p.on{transform:none}
+.hd{display:flex;justify-content:space-between;gap:8px}
+.sec{font-size:22px;font-weight:700}
+.sub{color:var(--mut)}
+#x{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;height:32px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px;color:var(--mut)}
+.s0{color:var(--acc);border-color:var(--acc)}.s1{color:var(--warn);border-color:var(--warn)}.s2{color:var(--bad);border-color:var(--bad)}
+.price{font-size:30px;font-weight:700}.price small{font-size:12px;font-weight:400;color:var(--mut)}
+.bar{height:8px;border-radius:9px;background:var(--line);margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px}
+.row{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;padding:2px 0}.row b{color:var(--text);font-weight:600}
+.btn{width:100%;padding:11px;margin-top:10px;border-radius:10px;border:0;background:var(--acc);color:var(--onacc);font:inherit;font-weight:700;cursor:pointer}
+.btn.g{background:none;color:var(--text);border:1px solid var(--line);font-weight:500}.btn:disabled{opacity:.5;cursor:default}
+h4{margin:16px 0 6px;font-size:14px}
+.rv{border-top:1px solid var(--line);padding:8px 0}.rv b{font-weight:600}.st{color:var(--warn)}
+.note{color:var(--mut);font-size:12px;margin-top:10px}
+#tip{position:fixed;pointer-events:none;padding:6px 10px;font-size:12px;opacity:0;transition:opacity .1s;white-space:nowrap}
+#lg{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:8px 12px;font-size:12px;color:var(--mut)}
+#lg i{display:block;height:6px;width:150px;border-radius:9px;margin:4px 0}
+#hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:7px 14px;color:var(--mut);font-size:13px;pointer-events:none;white-space:nowrap}
+@media(max-width:700px){#p{left:8px;right:8px;width:auto;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-height:46vh;transform:translateY(120%)}#p.on{transform:none}#lg,#hint{display:none}}
+@media(prefers-reduced-motion:reduce){#p{transition:none}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="top"><a class="brand glass" href="../" style="color:inherit;text-decoration:none">← ArenaView<small id="cnt">Building stadium…</small></a>
+<div class="seg glass" id="seg"><button data-m="status" class="on">Availability</button><button data-m="price">Price</button><button data-m="view">View quality</button></div></div>
+<div id="p" class="glass"></div><div id="tip" class="glass"></div>
+<div id="lg" class="glass"></div><div id="hint" class="glass">Drag to orbit, scroll to zoom, tap any seat to sit in it</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=n=>'₹'+n.toLocaleString('en-IN');
+const rnd=i=>{let t=(i+1)*0x9E3779B9>>>0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+const A=66,B=47,NX=2.8,SEC=24,cv=$('#c');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,1200);scene.fog=new THREE.FogExp2(0x0c1233,.0032);
+const cvs=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)};
+// sky, stars, ground
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(700,24,16),new THREE.MeshBasicMaterial({fog:false,side:THREE.BackSide,map:cvs(4,512,(g,w,h)=>{const q=g.createLinearGradient(0,0,0,h);[[0,'#04061a'],[.38,'#141c4a'],[.47,'#7a3f80'],[.5,'#ff9a62'],[.52,'#1a1530'],[1,'#080a16']].forEach(s=>q.addColorStop(...s));g.fillStyle=q;g.fillRect(0,0,w,h)})})));
+{const p=[];for(let i=0;i<600;i++){const u=Math.random()*6.283,v=Math.random()*1.2+.05;p.push(Math.cos(u)*Math.cos(v)*600,Math.sin(v)*600,Math.sin(u)*Math.cos(v)*600)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:1.6,sizeAttenuation:false,fog:false,color:0xffffff})))}
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x0b0f1c,roughness:1}));gr.position.y=-.05;scene.add(gr);
+// pitch
+const pitchTex=cvs(1050,680,(g,w,h)=>{for(let i=0;i<15;i++){g.fillStyle=i%2?'#2c8a3c':'#278034';g.fillRect(i*70,0,70,h)}g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(10,10,w-20,h-20);g.beginPath();g.moveTo(w/2,10);g.lineTo(w/2,h-10);g.stroke();g.beginPath();g.arc(w/2,h/2,91,0,7);g.stroke();for(const s of[0,1]){g.strokeRect(s?w-175:10,h/2-201,165,403);g.strokeRect(s?w-65:10,h/2-91,55,183)}});
+const apron=new THREE.Mesh(new THREE.PlaneGeometry(140,100).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x1b5a2b,roughness:1}));scene.add(apron);
+const pitch=new THREE.Mesh(new THREE.PlaneGeometry(105,68).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:pitchTex,roughness:1}));pitch.position.y=.03;scene.add(pitch);
+const wm=new THREE.MeshBasicMaterial({color:0xffffff});
+for(const s of[-1,1]){const g=new THREE.Group();[-3.66,3.66].forEach(z=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.12,2.44,.12),wm);p.position.set(0,1.22,z);g.add(p)});const b=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,7.4),wm);b.position.y=2.44;g.add(b);g.position.x=s*52.5;scene.add(g)}
+// superellipse ring, uniform by arc length
+const tabs={};
+function table(d){const k=d.toFixed(2);if(tabs[k])return tabs[k];const N=720,a=A+d,b=B+d,e=2/NX,P=[],L=[0];let px,pz;for(let i=0;i<=N;i++){const t=i/N*6.2831853,c=Math.cos(t),s=Math.sin(t),x=a*Math.sign(c)*Math.abs(c)**e,z=b*Math.sign(s)*Math.abs(s)**e;P.push([x,z]);if(i)L.push(L[i-1]+Math.hypot(x-px,z-pz));px=x;pz=z}return tabs[k]={P,L,T:L[N]}}
+function pt(d,u){const{P,L,T}=table(d),q=(((u%1)+1)%1)*T;let lo=0,hi=L.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(L[m]<=q)lo=m;else hi=m}const f=(q-L[lo])/(L[hi]-L[lo]||1);return[P[lo][0]+(P[hi][0]-P[lo][0])*f,P[lo][1]+(P[hi][1]-P[lo][1])*f]}
+function strip(prof,M=320){const pos=[],uv=[],ix=[];prof.forEach(([d,y],j)=>{for(let i=0;i<=M;i++){const[x,z]=pt(d,i/M);pos.push(x,y,z);uv.push(i/M,j/(prof.length-1||1))}});const w=M+1;for(let j=0;j<prof.length-1;j++)for(let i=0;i<M;i++){const a=j*w+i,c=a+w;ix.push(a,c,a+1,a+1,c,c+1)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g}
+// seats
+const T=[['L',12,.9,.42,4500],['M',12,.95,.52,2800],['U',14,1,.66,1500]],TN={L:'Lower tier',M:'Mid tier',U:'Upper tier'};
+const seats=[],prof=[];let d=4,y=.9;
+function mk(k,s,r,j,x,y,z,d,n,base){const sf=Math.abs(z)/(B+d),D=Math.hypot(x,y,z),el=Math.atan2(y,Math.hypot(x,z)),tags=[];
+let q=4.9-.022*Math.max(0,D-62)-.45*(1-sf)-.9*Math.max(0,el-.55)-1.5*Math.max(0,.14-el);
+if(k=='M'&&r==0){q-=.9;tags.push('Rail at eye level')}if(k=='U'&&j==0){q-=.7;tags.push('Support pillar nearby')}if(k=='L'&&r<2){q-=.3;tags.push('Heads in front')}
+if(D<72)tags.push('Close to the action');if(sf<.5)tags.push('Behind the goal');if(sf>.9&&Math.abs(x)<16)tags.push('Halfway line');if(k=='U'&&q>3.4)tags.push('Panoramic');
+q=clamp(q,2,4.9);const id=seats.length,st=rnd(id)<.28+.4*(q-2)/2.9?2:rnd(id+99999)<.04?1:0;
+return{x,y,z,k,sec:k+String(s+1).padStart(2,'0'),r:r+1,n:j+1,q,tags,D,el,st,price:Math.round(base*(.85+.5*sf)*(1+.12*(1-r/n))/50)*50}}
+T.forEach(([k,n,rd,rise,base])=>{for(let r=0;r<n;r++){prof.push([d,y]);const c=Math.floor(table(d).T/SEC/.78);for(let s=0;s<SEC;s++)for(let j=0;j<c;j++){const[x,z]=pt(d,(s+.04+.92*(j+.5)/c)/SEC);seats.push(mk(k,s,r,j,x,y,z,d,n,base))}d+=rd;y+=rise}prof.push([d,y]);d+=3.5;y+=1.2});
+const dEnd=prof[prof.length-1][0],yEnd=prof[prof.length-1][1];
+scene.add(new THREE.Mesh(strip(prof),new THREE.MeshStandardMaterial({color:0x353d55,roughness:.9,side:THREE.DoubleSide})));
+scene.add(new THREE.Mesh(strip([[dEnd+.5,0],[dEnd+.5,yEnd+4]],200),new THREE.MeshStandardMaterial({color:0x1c2236,side:THREE.DoubleSide})));
+const ledT=cvs(1024,32,(g,w,h)=>{g.fillStyle='#10162e';g.fillRect(0,0,w,h);g.font='bold 22px system-ui';g.fillStyle='#3de0c0';for(let i=0;i<4;i++){g.fillText('ARENAVIEW  ★  PICK YOUR SEAT  ★',i*256,23)}});ledT.wrapS=THREE.RepeatWrapping;ledT.repeat.set(4,1);
+scene.add(new THREE.Mesh(strip([[2.6,0],[2.6,1.2]],400),new THREE.MeshBasicMaterial({map:ledT,side:THREE.DoubleSide})));
+// instanced seats + crowd
+const N=seats.length,dm=new THREE.Object3D(),Z=new THREE.Matrix4().makeScale(0,0,0);
+const sm=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,.5,.5).translate(0,.25,0),new THREE.MeshStandardMaterial({roughness:.7}),N);sm.frustumCulled=false;
+seats.forEach((S,i)=>{dm.position.set(S.x,S.y,S.z);dm.rotation.y=Math.atan2(-S.x,-S.z);dm.updateMatrix();sm.setMatrixAt(i,dm.matrix)});scene.add(sm);
+const sold=[],slot={};seats.forEach((S,i)=>{if(S.st==2){slot[i]=sold.length;sold.push(i)}});
+const hd=new THREE.InstancedMesh(new THREE.SphereGeometry(.19,8,6),new THREE.MeshStandardMaterial({roughness:.8}),sold.length),bd=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.55,.3),new THREE.MeshStandardMaterial({roughness:.9}),sold.length);hd.frustumCulled=bd.frustumCulled=false;
+function place(i){const S=seats[i],m=slot[i];dm.rotation.y=Math.atan2(-S.x,-S.z);dm.position.set(S.x,S.y+.75,S.z);dm.updateMatrix();bd.setMatrixAt(m,dm.matrix);dm.position.y=S.y+1.2;dm.updateMatrix();hd.setMatrixAt(m,dm.matrix)}
+{const sh=[0xd7263d,0xd7263d,0x2d9cdb,0xf2f2f2,0xffc247].map(h=>new THREE.Color(h)),sk=[0xf1c27d,0xc68642,0x8d5524,0xe0ac69,0x6b4423].map(h=>new THREE.Color(h));sold.forEach((i,m)=>{place(i);bd.setColorAt(m,sh[Math.floor(rnd(i+5)*5)]);hd.setColorAt(m,sk[Math.floor(rnd(i+9)*5)])})}
+scene.add(hd,bd);
+// players + ball
+const pl=new THREE.InstancedMesh(new THREE.CylinderGeometry(.32,.32,1.7,8).translate(0,.85,0),new THREE.MeshStandardMaterial({roughness:.6}),22);pl.frustumCulled=false;
+const base=[];for(let t=0;t<2;t++)[[1,-48],[4,-32],[4,-17],[2,-5]].forEach(([c,x])=>{for(let q=0;q<c;q++){base.push([t?-x:x,c==1?0:((q+.5)/c-.5)*58]);pl.setColorAt(base.length-1,new THREE.Color(t?0x48cae4:0xe63946))}});scene.add(pl);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8),wm);scene.add(ball);
+// lights: floodlight towers, halos, beams
+scene.add(new THREE.HemisphereLight(0x9fb0ff,0x241c3a,.9));const dl=new THREE.DirectionalLight(0xfff0dd,.45);dl.position.set(40,100,30);scene.add(dl);
+const glow=cvs(128,128,(g)=>{const q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(255,244,214,1)');q.addColorStop(.25,'rgba(255,236,180,.35)');q.addColorStop(1,'rgba(255,236,180,0)');g.fillStyle=q;g.fillRect(0,0,128,128)});
+const beamM=new THREE.MeshBasicMaterial({color:0xcfe0ff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
+[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>{const P=new THREE.Vector3(a*106,58,b*86),L=P.length();
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(1,1.6,58,8),new THREE.MeshStandardMaterial({color:0x222a40}));pole.position.set(P.x,29,P.z);
+const head=new THREE.Mesh(new THREE.BoxGeometry(16,9,1.5),new THREE.MeshBasicMaterial({color:0xfff4d6,fog:false}));head.position.copy(P);head.lookAt(0,0,0);
+const lg=new THREE.PointLight(0xfff0d8,1.7,320,1);lg.position.set(P.x*.8,P.y,P.z*.8);
+const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));sp.scale.set(80,80,1);sp.position.copy(P);
+const cone=new THREE.Mesh(new THREE.ConeGeometry(22,L,24,1,true).translate(0,-L/2,0).rotateX(-Math.PI/2),beamM);cone.position.copy(P);cone.lookAt(0,0,0);scene.add(pole,head,lg,sp,cone)});
+// beacon + hover box
+const beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,10,1,true),new THREE.MeshBasicMaterial({color:0x3de0c0,transparent:true,opacity:.4,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));beam.visible=false;scene.add(beam);
+const hb=new THREE.Mesh(new THREE.BoxGeometry(.85,.8,.8).translate(0,.3,0),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true,fog:false}));hb.visible=false;scene.add(hb);
+// colours
+let cm='status';const col=new THREE.Color(),ST=['Available','Held','Sold'];
+const colorOf=S=>cm=='status'?col.setHex(S.st==2?0x4a3040:S.st==1?0xffb648:0x2fe0b8):cm=='price'?col.setHSL(.62-.6*clamp((S.price-1200)/5800,0,1),.85,.55):col.setHSL(.38*clamp((S.q-2)/2.9,0,1),.8,.5);
+const paintAll=()=>{seats.forEach((S,i)=>sm.setColorAt(i,colorOf(S)));sm.instanceColor.needsUpdate=true;
+$('#lg').innerHTML=cm=='status'?'Teal: open &nbsp; Amber: held &nbsp; Plum: sold':cm=='price'?'Price<i style="background:linear-gradient(90deg,hsl(223,85%,55%),hsl(30,85%,55%))"></i>₹1.3k to ₹6.8k':'View quality<i style="background:linear-gradient(90deg,hsl(0,80%,50%),hsl(137,80%,50%))"></i>Poor to great'};
+const paint=i=>{sm.setColorAt(i,colorOf(seats[i]));sm.instanceColor.needsUpdate=true};
+// camera state
+const o={th:.7,ph:.95,r:215},sv={yaw:0,pitch:0,fov:68},tgt=new THREE.Vector3(0,4,0),look=tgt.clone();let mode='orbit',sel=-1,mine=-1,tw=null,idle=0,hold=null;
+function want(){if(mode=='seat'){const S=seats[sel],p=new THREE.Vector3(S.x,S.y+1.2,S.z),c=Math.cos(sv.pitch);return{p,l:p.clone().add(new THREE.Vector3(Math.sin(sv.yaw)*c,Math.sin(sv.pitch),Math.cos(sv.yaw)*c).multiplyScalar(20)),f:sv.fov}}
+const s=Math.sin(o.ph);return{p:new THREE.Vector3(o.r*s*Math.sin(o.th),o.r*Math.cos(o.ph),o.r*s*Math.cos(o.th)).add(tgt),l:tgt.clone(),f:50}}
+const fly=()=>{tw={t:0,p:cam.position.clone(),l:look.clone(),f:cam.fov}};
+// reviews (demo data, deterministic per seat)
+const RV={good:['Unreal sightline, I saw every pass develop.','Close enough to hear the keeper shout. Worth every rupee.','Perfect height and nothing in the way. Would sit here again.'],mid:['Decent view, a bit far from the near goal.','Fine for the price. The tall fan in front cost me a few corners.','Great atmosphere, the view is just okay.'],bad:['The rail cut my view whenever play moved wide.','A pillar hid one corner of the pitch. Check before booking.','Too low, so heads blocked the near touchline.']},NM=['Aarav','Meera','Rohan','Isha','Kabir','Zoya','Vikram','Ananya','Dev','Sana'],EV=['Derby ’25','Cup final','Season opener','Night match'];
+function reviews(i){const S=seats[i],n=Math.floor(rnd(i*3+1)*5),out=[];for(let k=0;k<n;k++){const r=clamp(Math.round((S.q+(rnd(i*9+k)-.5)*1.4)*2)/2,1,5),pool=S.tags.some(t=>/Rail|pillar/.test(t))?RV.bad:r>=4?RV.good:r>=3?RV.mid:RV.bad;out.push({r,t:pool[Math.floor(rnd(i*13+k)*pool.length)],n:NM[Math.floor(rnd(i*5+k)*10)]+' '+String.fromCharCode(65+Math.floor(rnd(i+k*77)*26))+'.',e:EV[Math.floor(rnd(i*11+k)*4)]})}return out}
+const P=$('#p');
+function render(){if(sel<0)return;const S=seats[sel],rv=reviews(sel),pc=(S.q-2)/2.9*100,hue=Math.round(S.q>3.5?137:S.q>2.8?45:0),isMine=mine==sel;
+P.innerHTML=`<div class="hd"><div><div class="sec">${S.sec}</div><div class="sub">Row ${S.r}, seat ${S.n} · ${TN[S.k]}</div></div><button id="x" aria-label="Close">✕</button></div>
+<div class="chips"><span class="chip s${isMine?0:S.st}">${isMine?'Held for you':ST[S.st]}</span><span class="chip">Simulated view</span></div>
+<div class="price">${fmt(S.price)} <small>per seat, demo price</small></div>
+<div class="row"><span>View quality</span><b>${S.q.toFixed(1)} / 5</b></div><div class="bar"><i style="width:${pc}%;background:hsl(${hue},75%,50%)"></i></div>
+<div class="row"><span>Distance to pitch centre</span><b>${Math.round(S.D)} m</b></div><div class="row"><span>Viewing angle</span><b>${Math.round(S.el*57.3)}° above pitch</b></div>
+<div class="chips">${S.tags.map(t=>`<span class="chip">${t}</span>`).join('')}</div>
+<button class="btn" data-a="hold" ${S.st&&!isMine?'disabled':''}>${isMine?'Held for you · 10:00':S.st==2?'Sold':S.st==1?'Held by someone else':'Hold this seat for 10 minutes'}</button>
+<button class="btn g" data-a="${mode=='seat'?'back':'sit'}">${mode=='seat'?'Back to the stadium':'View from this seat'}</button>
+<h4>Past guests who sat here (${rv.length})</h4>${rv.map(r=>`<div class="rv"><span class="st">${'★'.repeat(Math.floor(r.r))}${r.r%1?'½':''}</span> <b>${r.n}</b> <span class="sub">${r.e}</span><br>${r.t}</div>`).join('')||'<div class="sub">No reviews yet. Be the first guest to rate this view.</div>'}
+<div class="note">Demo data. In the real product only guests with a completed booking for this exact seat can review it.</div>`}
+function pick(i){if(sel>=0&&slot[sel]!==undefined)place(sel);sel=i;const S=seats[i];
+if(slot[i]!==undefined){hd.setMatrixAt(slot[i],Z);bd.setMatrixAt(slot[i],Z)}hd.instanceMatrix.needsUpdate=bd.instanceMatrix.needsUpdate=true;
+sv.yaw=Math.atan2(-S.x,-S.z);sv.pitch=Math.atan2(.4-(S.y+1.2),Math.hypot(S.x,S.z));sv.fov=68;mode='seat';fly();hb.visible=false;beam.visible=false;beam.position.set(S.x,S.y+15,S.z);render();P.classList.add('on');$('#hint').textContent='Drag to look around, scroll to zoom, tap another seat to move'}
+function leave(close){mode='orbit';fly();if(sel>=0)beam.visible=true;$('#hint').textContent='Drag to orbit, scroll to zoom, tap any seat to sit in it';if(close){if(slot[sel]!==undefined){place(sel);hd.instanceMatrix.needsUpdate=bd.instanceMatrix.needsUpdate=true}sel=-1;beam.visible=false;P.classList.remove('on')}else render()}
+P.onclick=e=>{if(e.target.id=='x')return leave(true);const a=e.target.closest('[data-a]')?.dataset.a;if(a=='back')leave();if(a=='sit'){mode='seat';sv.fov=68;pick(sel)}
+if(a=='hold'){const S=seats[sel];if(S.st)return;S.st=1;mine=sel;paint(sel);let s=600;const i=sel;clearInterval(hold);hold=setInterval(()=>{s--;const b=P.querySelector('[data-a=hold]');if(b&&sel==i)b.textContent='Held for you · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s<=0){clearInterval(hold);S.st=0;mine=-1;paint(i);if(sel==i)render()}},1000);render()}};
+$('#seg').onclick=e=>{const m=e.target.dataset.m;if(!m)return;cm=m;document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));paintAll()};
+addEventListener('keydown',e=>{if(e.key=='Escape'&&sel>=0)leave(mode!='seat')});
+// input
+const ray=new THREE.Raycaster(),ptr=new Map(),tip=$('#tip');let moved=0,pinch=0,lastH=0;
+function hit(e){ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),cam);const h=ray.intersectObject(sm)[0];return h?h.instanceId:-1}
+function hover(e){if(e.pointerType!='mouse'||performance.now()-lastH<70)return;lastH=performance.now();const i=hit(e);if(i<0){hb.visible=false;tip.style.opacity=0;return}const S=seats[i];hb.visible=true;hb.position.set(S.x,S.y,S.z);hb.rotation.y=Math.atan2(-S.x,-S.z);tip.innerHTML=`${S.sec} · Row ${S.r} · Seat ${S.n}<br>${fmt(S.price)} · ★ ${S.q.toFixed(1)} · ${ST[S.st]}`;tip.style.left=Math.min(e.clientX+14,innerWidth-190)+'px';tip.style.top=(e.clientY+14)+'px';tip.style.opacity=1}
+const zoom=f=>{if(mode=='seat')sv.fov=clamp(sv.fov*f,25,90);else o.r=clamp(o.r*f,60,330)};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;idle=0;tw=null});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return hover(e);const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+if(ptr.size==2){const[a,b]=[...ptr.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/dd);pinch=dd;moved=99;return}
+moved+=Math.abs(dx)+Math.abs(dy);if(mode=='seat'){const k=.0045*sv.fov/68;sv.yaw+=dx*k;sv.pitch=clamp(sv.pitch+dy*k,-1,.7)}else{o.th-=dx*.006;o.ph=clamp(o.ph-dy*.005,.2,1.45)}});
+const up=e=>{ptr.delete(e.pointerId);pinch=0;if(e.type=='pointerup'&&moved<6&&!ptr.size){const i=hit(e);if(i>=0)pick(i)}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();idle=0;zoom(1+e.deltaY*.001)},{passive:false});
+const size=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',size);size();
+// go
+paintAll();$('#cnt').textContent='Demo view · simulated stadium · '+N.toLocaleString('en-IN')+' seats';
+const clock=new THREE.Clock();let t=0;
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.1);t+=dt;
+if(mode=='orbit'&&!ptr.size&&!tw){idle+=dt;if(idle>2)o.th+=dt*.05}
+base.forEach(([x,z],i)=>{const k=i%11?1:.25;dm.position.set(x+Math.sin(t*.5+i*1.3)*6*k,0,z+Math.cos(t*.4+i*2.1)*5*k);dm.rotation.y=Math.sin(t*.5+i);dm.updateMatrix();pl.setMatrixAt(i,dm.matrix)});pl.instanceMatrix.needsUpdate=true;
+ball.position.set(Math.sin(t*.6)*24,.35+Math.abs(Math.sin(t*2.6))*.8,Math.cos(t*.45)*12);ledT.offset.x+=dt*.05;beam.material.opacity=.3+.15*Math.sin(t*4);
+const w=want();let p=w.p,l=w.l,f=w.f;
+if(tw){tw.t=Math.min(1,tw.t+dt/1.7);const e=tw.t<.5?4*tw.t**3:1-(-2*tw.t+2)**3/2;p=tw.p.clone().lerp(w.p,e);p.y+=Math.sin(Math.PI*e)*tw.p.distanceTo(w.p)*.15;l=tw.l.clone().lerp(w.l,e);f=tw.f+(w.f-tw.f)*e;if(tw.t>=1)tw=null}
+cam.position.copy(p);cam.lookAt(l);look.copy(l);if(cam.fov!=f){cam.fov=f;cam.updateProjectionMatrix()}
+R.render(scene,cam)})();
+})();
+</script></body></html>
