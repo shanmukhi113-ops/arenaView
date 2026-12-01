@@ -4,7 +4,7 @@ Sit in the seat before you buy it.
 
 ArenaView is a portfolio demo of a stadium ticketing experience. You pick a seat in a 3D stadium, the camera drops to eye level, and you see the view from that seat along with its price, availability and reviews from guests who sat there.
 
-**Live demo:** https://YOUR-USERNAME.github.io/arenaview/
+**Live demo:** https://arenaview-two.vercel.app/
 
 ## What is in here
 
